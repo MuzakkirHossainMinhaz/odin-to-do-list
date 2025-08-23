@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Modern Todo App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <div class="header-content">
+                <button id="mobile-menu-btn" class="mobile-menu-btn" style="display: none;">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo-section">
+                    <i class="fas fa-tasks logo-icon"></i>
+                    <h1>TaskFlow</h1>
+                </div>
+                <div class="header-actions">
+                    <button id="search-btn" class="btn btn-icon" title="Search todos">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <button id="stats-btn" class="btn btn-icon" title="View statistics">
+                        <i class="fas fa-chart-bar"></i>
+                    </button>
+                    <button id="new-project-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        New Project
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <div class="main-container">
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <h2><i class="fas fa-folder"></i> Projects</h2>
+                    <div class="sidebar-stats" id="sidebar-stats">
+                        <span class="stat-item">
+                            <i class="fas fa-tasks"></i>
+                            <span id="total-todos">0</span>
+                        </span>
+                        <span class="stat-item">
+                            <i class="fas fa-check-circle"></i>
+                            <span id="completed-todos">0</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="projects-section">
+                    <ul id="projects-list" class="projects-list">
+                        <!-- Projects will be dynamically added here -->
+                    </ul>
+                </div>
+                <div class="sidebar-footer">
+                    <button id="clear-completed-btn" class="btn btn-ghost">
+                        <i class="fas fa-broom"></i>
+                        Clear Completed
+                    </button>
+                </div>
+            </aside>
+            
+            <main class="content">
+                <div class="content-header">
+                    <div class="project-info">
+                        <h2 id="current-project-title">Default Project</h2>
+                        <div class="project-meta">
+                            <span id="project-progress" class="progress-text">0 of 0 completed</span>
+                            <div class="progress-bar">
+                                <div id="progress-fill" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content-actions">
+                        <div class="filter-tabs">
+                            <button class="filter-tab active" data-filter="all">
+                                <i class="fas fa-list"></i> All
+                            </button>
+                            <button class="filter-tab" data-filter="pending">
+                                <i class="fas fa-clock"></i> Pending
+                            </button>
+                            <button class="filter-tab" data-filter="completed">
+                                <i class="fas fa-check"></i> Completed
+                            </button>
+                            <button class="filter-tab" data-filter="overdue">
+                                <i class="fas fa-exclamation-triangle"></i> Overdue
+                            </button>
+                        </div>
+                        <button id="new-todo-btn" class="btn btn-primary">
+                            <i class="fas fa-plus"></i>
+                            Add Todo
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="search-container hidden" id="search-container">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Search todos...">
+                        <button id="close-search" class="btn btn-icon">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="todos-container" class="todos-container">
+                    <!-- Todos will be dynamically added here -->
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- Todo Modal -->
+    <div id="todo-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-section">
+                    <i class="fas fa-plus-circle modal-icon"></i>
+                    <h3 id="todo-modal-title">Add New Todo</h3>
+                </div>
+                <button class="close-btn" id="close-todo-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="todo-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="todo-title">
+                            <i class="fas fa-heading"></i>
+                            Title
+                        </label>
+                        <input type="text" id="todo-title" placeholder="Enter todo title..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="todo-priority">
+                            <i class="fas fa-flag"></i>
+                            Priority
+                        </label>
+                        <select id="todo-priority">
+                            <option value="low">🟢 Low</option>
+                            <option value="medium" selected>🟡 Medium</option>
+                            <option value="high">🔴 High</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="todo-description">
+                        <i class="fas fa-align-left"></i>
+                        Description
+                    </label>
+                    <textarea id="todo-description" placeholder="Add a description..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="todo-due-date">
+                            <i class="fas fa-calendar-alt"></i>
+                            Due Date
+                        </label>
+                        <input type="date" id="todo-due-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="todo-project">
+                            <i class="fas fa-folder"></i>
+                            Project
+                        </label>
+                        <select id="todo-project">
+                            <!-- Projects will be populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="todo-notes">
+                        <i class="fas fa-sticky-note"></i>
+                        Notes
+                    </label>
+                    <textarea id="todo-notes" placeholder="Additional notes..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="cancel-todo">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Save Todo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Project Modal -->
+    <div id="project-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-section">
+                    <i class="fas fa-folder-plus modal-icon"></i>
+                    <h3>Create New Project</h3>
+                </div>
+                <button class="close-btn" id="close-project-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="project-form">
+                <div class="form-group">
+                    <label for="project-name">
+                        <i class="fas fa-folder"></i>
+                        Project Name
+                    </label>
+                    <input type="text" id="project-name" placeholder="Enter project name..." required>
+                </div>
+                <div class="form-group">
+                    <label for="project-description">
+                        <i class="fas fa-align-left"></i>
+                        Description (Optional)
+                    </label>
+                    <textarea id="project-description" placeholder="Project description..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="cancel-project">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        Create Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Statistics Modal -->
+    <div id="stats-modal" class="modal hidden">
+        <div class="modal-content stats-modal">
+            <div class="modal-header">
+                <div class="modal-title-section">
+                    <i class="fas fa-chart-bar modal-icon"></i>
+                    <h3>Statistics</h3>
+                </div>
+                <button class="close-btn" id="close-stats-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="stats-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="stats-total">0</span>
+                            <span class="stat-label">Total Tasks</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon completed">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="stats-completed">0</span>
+                            <span class="stat-label">Completed</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="stats-pending">0</span>
+                            <span class="stat-label">Pending</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon overdue">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="stats-overdue">0</span>
+                            <span class="stat-label">Overdue</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="productivity-section">
+                    <h4><i class="fas fa-chart-line"></i> Productivity</h4>
+                    <div class="progress-stats">
+                        <div class="progress-item">
+                            <span>Completion Rate</span>
+                            <div class="progress-bar-stat">
+                                <div class="progress-fill-stat" id="completion-rate"></div>
+                            </div>
+                            <span id="completion-percentage">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
