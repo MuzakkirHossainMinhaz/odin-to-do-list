@@ -234,9 +234,16 @@ export class DOMController {
         `;
 
         // Bind events
-        div.querySelector('.todo-checkbox').addEventListener('change', (e) => {
-            this.app.toggleTodoComplete(todo.id);
-            this.render();
+        div.querySelector('.todo-checkbox').addEventListener('change', async (e) => {
+            try {
+                await this.app.toggleTodoComplete(todo.id);
+                this.render();
+            } catch (error) {
+                console.error('Error toggling todo:', error);
+                this.showNotification('Error updating todo: ' + error.message, 'error');
+                // Revert checkbox state
+                e.target.checked = !e.target.checked;
+            }
         });
 
         div.querySelector('.edit-todo-btn').addEventListener('click', () => {
@@ -250,10 +257,17 @@ export class DOMController {
         // Bind checklist events
         const checklistItems = div.querySelectorAll('.checklist-item input[type="checkbox"]');
         checklistItems.forEach(checkbox => {
-            checkbox.addEventListener('change', (e) => {
-                const itemId = e.target.dataset.itemId;
-                this.app.toggleChecklistItem(todo.id, itemId);
-                this.render();
+            checkbox.addEventListener('change', async (e) => {
+                try {
+                    const itemId = e.target.dataset.itemId;
+                    await this.app.toggleChecklistItem(todo.id, itemId);
+                    this.render();
+                } catch (error) {
+                    console.error('Error toggling checklist item:', error);
+                    this.showNotification('Error updating checklist: ' + error.message, 'error');
+                    // Revert checkbox state
+                    e.target.checked = !e.target.checked;
+                }
             });
         });
 
@@ -304,12 +318,15 @@ export class DOMController {
             document.getElementById('todo-project').value = this.app.getCurrentProject()?.id || '';
         }
         
+        modal.classList.remove('hidden');
         modal.style.display = 'flex';
         document.getElementById('todo-title').focus();
     }
 
     hideTodoModal() {
-        document.getElementById('todo-modal').style.display = 'none';
+        const modal = document.getElementById('todo-modal');
+        modal.style.display = 'none';
+        modal.classList.add('hidden');
         document.getElementById('todo-form').reset();
         this.currentEditingTodo = null;
     }
@@ -317,12 +334,15 @@ export class DOMController {
     showProjectModal() {
         const modal = document.getElementById('project-modal');
         document.getElementById('project-form').reset();
+        modal.classList.remove('hidden');
         modal.style.display = 'flex';
         document.getElementById('project-name').focus();
     }
 
     hideProjectModal() {
-        document.getElementById('project-modal').style.display = 'none';
+        const modal = document.getElementById('project-modal');
+        modal.style.display = 'none';
+        modal.classList.add('hidden');
         document.getElementById('project-form').reset();
     }
 
@@ -341,7 +361,7 @@ export class DOMController {
     }
 
     // Event Handlers
-    handleTodoSubmit(e) {
+    async handleTodoSubmit(e) {
         e.preventDefault();
         
         const todoData = {
@@ -354,7 +374,7 @@ export class DOMController {
         };
 
         if (!todoData.title) {
-            alert('Please enter a title for the todo.');
+            this.showNotification('Please enter a title for the todo.', 'error');
             return;
         }
 
@@ -364,49 +384,59 @@ export class DOMController {
             if (currentProject) {
                 todoData.projectId = currentProject.id;
             } else {
-                alert('Please select a project or create one first.');
+                this.showNotification('Please select a project or create one first.', 'error');
                 return;
             }
         }
 
         try {
+            this.showNotification('Saving todo...', 'info');
+            
             if (this.currentEditingTodo) {
                 // Update existing todo
-                this.app.updateTodo(this.currentEditingTodo, todoData);
+                await this.app.updateTodo(this.currentEditingTodo, todoData);
+                this.showNotification('Todo updated successfully!', 'success');
             } else {
                 // Create new todo
-                this.app.createTodo(
+                await this.app.createTodo(
                     todoData.title,
                     todoData.description,
                     todoData.dueDate,
                     todoData.priority,
                     todoData.notes
                 );
+                this.showNotification('Todo created successfully!', 'success');
             }
             
             this.hideTodoModal();
             this.render();
         } catch (error) {
-            alert('Error saving todo: ' + error.message);
+            console.error('Error saving todo:', error);
+            this.showNotification('Error saving todo: ' + error.message, 'error');
         }
     }
 
-    handleProjectSubmit(e) {
+    async handleProjectSubmit(e) {
         e.preventDefault();
         
         const projectName = document.getElementById('project-name').value.trim();
+        const projectDescription = document.getElementById('project-description')?.value.trim() || '';
+        const projectColor = document.getElementById('project-color')?.value || '#3b82f6';
         
         if (!projectName) {
-            alert('Please enter a project name.');
+            this.showNotification('Please enter a project name.', 'error');
             return;
         }
 
         try {
-            this.app.createProject(projectName);
+            this.showNotification('Creating project...', 'info');
+            await this.app.createProject(projectName, projectDescription, projectColor);
+            this.showNotification('Project created successfully!', 'success');
             this.hideProjectModal();
             this.render();
         } catch (error) {
-            alert('Error creating project: ' + error.message);
+            console.error('Error creating project:', error);
+            this.showNotification('Error creating project: ' + error.message, 'error');
         }
     }
 
@@ -414,14 +444,21 @@ export class DOMController {
         this.showTodoModal(todoId);
     }
 
-    deleteTodo(todoId) {
+    async deleteTodo(todoId) {
         if (confirm('Are you sure you want to delete this todo?')) {
-            this.app.deleteTodo(todoId);
-            this.render();
+            try {
+                this.showNotification('Deleting todo...', 'info');
+                await this.app.deleteTodo(todoId);
+                this.showNotification('Todo deleted successfully!', 'success');
+                this.render();
+            } catch (error) {
+                console.error('Error deleting todo:', error);
+                this.showNotification('Error deleting todo: ' + error.message, 'error');
+            }
         }
     }
 
-    deleteProject(projectId) {
+    async deleteProject(projectId) {
         const project = this.app.getProject(projectId);
         const todoCount = project ? project.getAllTodos().length : 0;
         
@@ -431,10 +468,13 @@ export class DOMController {
             
         if (confirm(message)) {
             try {
-                this.app.deleteProject(projectId);
+                this.showNotification('Deleting project...', 'info');
+                await this.app.deleteProject(projectId);
+                this.showNotification('Project deleted successfully!', 'success');
                 this.render();
             } catch (error) {
-                alert('Error deleting project: ' + error.message);
+                console.error('Error deleting project:', error);
+                this.showNotification('Error deleting project: ' + error.message, 'error');
             }
         }
     }
@@ -446,22 +486,75 @@ export class DOMController {
         return div.innerHTML;
     }
 
+    // Notification System
+    showNotification(message, type = 'info') {
+        // Create notification container if it doesn't exist
+        let container = document.getElementById('notification-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'notification-container';
+            container.className = 'notification-container';
+            document.body.appendChild(container);
+        }
+
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <span class="notification-message">${this.escapeHtml(message)}</span>
+            <button class="notification-close">&times;</button>
+        `;
+
+        // Add to container
+        container.appendChild(notification);
+
+        // Auto remove after 5 seconds
+        const autoRemove = setTimeout(() => {
+            this.removeNotification(notification);
+        }, 5000);
+
+        // Manual close button
+        notification.querySelector('.notification-close').addEventListener('click', () => {
+            clearTimeout(autoRemove);
+            this.removeNotification(notification);
+        });
+
+        // Animate in
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 10);
+    }
+
+    removeNotification(notification) {
+        notification.classList.add('hide');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }
+
     // Public methods for external use
     refresh() {
         this.render();
     }
 
-    showStats() {
-        const stats = this.app.getAppStats();
-        const message = `
-            Total Projects: ${stats.totalProjects}
-            Total Todos: ${stats.totalTodos}
-            Completed: ${stats.completedTodos}
-            Pending: ${stats.pendingTodos}
-            Overdue: ${stats.overdueTodos}
-            Completion Rate: ${stats.completionRate}%
-        `;
-        alert(message);
+    async showStats() {
+        try {
+            const stats = await this.app.getAppStats();
+            const message = `
+                Total Projects: ${stats.totalProjects || 0}
+                Total Todos: ${stats.total || 0}
+                Completed: ${stats.completed || 0}
+                Pending: ${stats.pending || 0}
+                Overdue: ${stats.overdue || 0}
+                Completion Rate: ${stats.completionRate || 0}%
+            `;
+            alert(message);
+        } catch (error) {
+            console.error('Error getting stats:', error);
+            this.showNotification('Error loading statistics', 'error');
+        }
     }
 
     // New methods for enhanced UI
@@ -534,32 +627,34 @@ export class DOMController {
 
     showStatsModal() {
         this.updateStatsModal();
-        document.getElementById('stats-modal').style.display = 'flex';
+        const modal = document.getElementById('stats-modal');
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
     }
 
     hideStatsModal() {
-        document.getElementById('stats-modal').style.display = 'none';
+        const modal = document.getElementById('stats-modal');
+        modal.style.display = 'none';
+        modal.classList.add('hidden');
     }
 
-    updateStatsModal() {
-        const projects = this.app.getAllProjects();
-        const allTodos = projects.reduce((acc, project) => acc.concat(project.todos), []);
-        
-        const totalTodos = allTodos.length;
-        const completedTodos = allTodos.filter(todo => todo.completed).length;
-        const pendingTodos = totalTodos - completedTodos;
-        const overdueTodos = allTodos.filter(todo => !todo.completed && todo.isOverdue()).length;
-        const completionRate = totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0;
-        
-        document.getElementById('total-tasks').textContent = totalTodos;
-        document.getElementById('completed-tasks').textContent = completedTodos;
-        document.getElementById('pending-tasks').textContent = pendingTodos;
-        document.getElementById('overdue-tasks').textContent = overdueTodos;
-        document.getElementById('completion-rate').textContent = `${completionRate}%`;
-        
-        const progressBar = document.querySelector('.progress');
-        if (progressBar) {
-            progressBar.style.width = `${completionRate}%`;
+    async updateStatsModal() {
+        try {
+            const stats = await this.app.getAppStats();
+            
+            document.getElementById('stats-total').textContent = stats.total || 0;
+            document.getElementById('stats-completed').textContent = stats.completed || 0;
+            document.getElementById('stats-pending').textContent = stats.pending || 0;
+            document.getElementById('stats-overdue').textContent = stats.overdue || 0;
+            document.getElementById('completion-percentage').textContent = `${stats.completionRate || 0}%`;
+            
+            const progressBar = document.getElementById('completion-rate');
+            if (progressBar) {
+                progressBar.style.width = `${stats.completionRate || 0}%`;
+            }
+        } catch (error) {
+            console.error('Error updating stats:', error);
+            this.showNotification('Error loading statistics', 'error');
         }
     }
 
@@ -580,21 +675,26 @@ export class DOMController {
         if (progressBar) progressBar.style.width = `${progress}%`;
     }
 
-    clearCompleted() {
+    async clearCompleted() {
         const currentProject = this.app.getCurrentProject();
         if (!currentProject) return;
         
         const completedTodos = currentProject.todos.filter(todo => todo.completed);
         if (completedTodos.length === 0) {
-            alert('No completed todos to clear.');
+            this.showNotification('No completed todos to clear.', 'info');
             return;
         }
         
         if (confirm(`Are you sure you want to delete ${completedTodos.length} completed todo(s)?`)) {
-            completedTodos.forEach(todo => {
-                this.app.deleteTodo(todo.id);
-            });
-            this.render();
+            try {
+                this.showNotification('Clearing completed todos...', 'info');
+                await this.app.clearCompleted();
+                this.showNotification('Completed todos cleared successfully!', 'success');
+                this.render();
+            } catch (error) {
+                console.error('Error clearing completed todos:', error);
+                this.showNotification('Error clearing completed todos: ' + error.message, 'error');
+            }
         }
     }
 

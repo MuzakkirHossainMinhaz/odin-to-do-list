@@ -6,7 +6,10 @@
   "scripts": {
     "build": "webpack",
     "dev": "webpack serve --open",
-    "watch": "webpack --watch"
+    "watch": "webpack --watch",
+    "server": "node server/server.js",
+    "dev-server": "nodemon server/server.js",
+    "start": "concurrently \"npm run dev\" \"npm run dev-server\""
   },
   "keywords": ["todo", "javascript", "webpack"],
   "author": "",
@@ -20,6 +23,12 @@
     "style-loader": "^3.3.0"
   },
   "dependencies": {
-    "date-fns": "^2.30.0"
+    "date-fns": "^2.30.0",
+    "express": "^4.18.2",
+    "mongoose": "^8.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.1"
   }
 }
